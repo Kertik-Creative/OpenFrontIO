@@ -75,6 +75,19 @@ export interface UnitParamsMap {
 
   [UnitType.Port]: Record<string, never>;
 
+  [UnitType.Airfield]: Record<string, never>;
+
+  [UnitType.Railgun]: Record<string, never>;
+
+  [UnitType.Bomber]: {
+    targetTile?: number;
+    trajectory: TileRef[];
+  };
+
+  [UnitType.RailgunShot]: {
+    targetTile?: number;
+  };
+
   [UnitType.AtomBomb]: {
     targetTile?: number;
     trajectory: TileRef[];

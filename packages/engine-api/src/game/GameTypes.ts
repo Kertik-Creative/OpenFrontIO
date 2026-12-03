@@ -220,6 +220,10 @@ export enum UnitType {
   MIRVWarhead = "MIRV Warhead",
   Train = "Train",
   Factory = "Factory",
+  Airfield = "Airfield",
+  Railgun = "Railgun",
+  Bomber = "Bomber",
+  RailgunShot = "Railgun Shot",
 }
 
 export enum TrainType {
@@ -240,6 +244,8 @@ export const BuildableAttacks = unitTypeGroup([
   UnitType.HydrogenBomb,
   UnitType.MIRV,
   UnitType.Warship,
+  UnitType.Bomber,
+  UnitType.RailgunShot,
 ] as const);
 
 export const Structures = unitTypeGroup([
@@ -249,6 +255,8 @@ export const Structures = unitTypeGroup([
   UnitType.MissileSilo,
   UnitType.Port,
   UnitType.Factory,
+  UnitType.Airfield,
+  UnitType.Railgun,
 ] as const);
 
 export const BuildMenus = unitTypeGroup([

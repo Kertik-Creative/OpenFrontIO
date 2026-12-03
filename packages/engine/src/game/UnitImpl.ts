@@ -36,6 +36,14 @@ import { AllUnitParams, EngineUnitInfo, Player, Unit } from "./Game";
 import { GameImpl } from "./GameImpl";
 import { PlayerImpl } from "./PlayerImpl";
 
+/** Structures that track one reload timer per level in missileTimerQueue. */
+const COOLDOWN_STRUCTURES: readonly UnitType[] = [
+  UnitType.MissileSilo,
+  UnitType.SAMLauncher,
+  UnitType.Airfield,
+  UnitType.Railgun,
+];
+
 export class UnitImpl implements Unit {
   private _active = true;
   private _targetTile: TileRef | undefined;
@@ -757,7 +765,7 @@ export class UnitImpl implements Unit {
     // unitCount()/unitsOwned() are level-weighted and memoised on these versions
     this.mg.bumpUnitsVersion();
     this._owner._myUnitsVersion++;
-    if ([UnitType.MissileSilo, UnitType.SAMLauncher].includes(this.type())) {
+    if (COOLDOWN_STRUCTURES.includes(this.type())) {
       this._missileTimerQueue.push(this.mg.ticks());
     }
     this.mg.addUpdate(this.toUpdate());
@@ -778,7 +786,7 @@ export class UnitImpl implements Unit {
 
   decreaseLevel(destroyer?: Player): void {
     this._level--;
-    if ([UnitType.MissileSilo, UnitType.SAMLauncher].includes(this.type())) {
+    if (COOLDOWN_STRUCTURES.includes(this.type())) {
       this._missileTimerQueue.pop();
     }
     if (this._type === UnitType.SAMLauncher) {

@@ -3636,8 +3636,10 @@
     "title": "Tutorial"
   },
   "unit_type": {
+    "airfield": "Airfield",
     "atom_bomb": "Atom Bomb",
     "boat": "Boat",
+    "bomber": "Bomber",
     "city": "City",
     "defense_post": "Defense Post",
     "factory": "Factory",
@@ -3645,6 +3647,8 @@
     "mirv": "MIRV",
     "missile_silo": "Missile Silo",
     "port": "Port",
+    "railgun": "Railgun",
+    "railgun_shot": "Railgun Shot",
     "sam_launcher": "SAM Launcher",
     "warship": "Warship"
   },

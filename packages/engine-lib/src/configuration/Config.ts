@@ -172,6 +172,38 @@ export class Config {
     return 90;
   }
 
+  // Airfield / Railgun tuning (10 ticks = 1 second).
+  railgunRange(): number {
+    return 200;
+  }
+  railgunChargeTicks(): number {
+    return 30;
+  }
+  railgunCooldownTicks(): number {
+    return 600;
+  }
+  railgunBlastRadius(): number {
+    return 8;
+  }
+  airfieldCooldownTicks(): number {
+    return 300;
+  }
+  bomberSpeed(): number {
+    return 8;
+  }
+  bomberBombCount(): number {
+    return 6;
+  }
+  bomberBombSpacing(): number {
+    return 6;
+  }
+  bomberBlastRadius(): number {
+    return 5;
+  }
+  bomberTroopLossPercent(): number {
+    return 4;
+  }
+
   defensePostRange(): number {
     return 30;
   }
@@ -232,6 +264,12 @@ export class Config {
       case UnitType.DefensePost:
         info = { constructionDuration: this.instantBuild() ? 0 : 5 * 10 };
         break;
+      case UnitType.Airfield:
+        info = { constructionDuration: this.instantBuild() ? 0 : 8 * 10 };
+        break;
+      case UnitType.Railgun:
+        info = { constructionDuration: this.instantBuild() ? 0 : 10 * 10 };
+        break;
       case UnitType.SAMLauncher:
         info = {
           constructionDuration: this.instantBuild()
@@ -255,6 +293,8 @@ export class Config {
       case UnitType.MIRVWarhead:
       case UnitType.TradeShip:
       case UnitType.Train:
+      case UnitType.Bomber:
+      case UnitType.RailgunShot:
         info = {};
         break;
       default:

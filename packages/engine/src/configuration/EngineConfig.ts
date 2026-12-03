@@ -376,6 +376,14 @@ export class EngineConfig extends Config {
         };
       case UnitType.MissileSilo:
         return this.costWrapper(() => 1_000_000, UnitType.MissileSilo);
+      case UnitType.Airfield:
+        return this.costWrapper(() => 500_000, UnitType.Airfield);
+      case UnitType.Railgun:
+        return this.costWrapper(() => 1_000_000, UnitType.Railgun);
+      case UnitType.Bomber:
+        return this.costWrapper(() => 250_000, UnitType.Bomber);
+      case UnitType.RailgunShot:
+        return this.costWrapper(() => 50_000, UnitType.RailgunShot);
       case UnitType.DefensePost:
         return this.costWrapper(
           (numUnits: number) => Math.min(250_000, (numUnits + 1) * 50_000),

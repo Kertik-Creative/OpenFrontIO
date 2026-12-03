@@ -1644,7 +1644,13 @@ export class PlayerImpl implements Player {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.Airfield:
+      case UnitType.Railgun:
         return this.landBasedStructureSpawn(targetTile, validTiles);
+      case UnitType.Bomber:
+        return this.bomberSpawn(targetTile);
+      case UnitType.RailgunShot:
+        return this.railgunSpawn(targetTile);
       default:
         assertNever(unitType);
     }
@@ -1700,6 +1706,16 @@ export class PlayerImpl implements Player {
         mg.manhattanDist(a.tile(), tile) - mg.manhattanDist(b.tile(), tile),
     );
     return readySilos[0]?.tile() ?? false;
+  }
+
+  // Replaced by the Bomber work (Airfield sorties).
+  bomberSpawn(_tile: TileRef): TileRef | false {
+    return false;
+  }
+
+  // Replaced by the Railgun shot work.
+  railgunSpawn(_tile: TileRef): TileRef | false {
+    return false;
   }
 
   portSpawn(tile: TileRef, validTiles: TileRef[] | null): TileRef | false {
