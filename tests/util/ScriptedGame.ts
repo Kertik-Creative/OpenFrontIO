@@ -337,6 +337,18 @@ function buildStructureIntent(
     rand.chance(2)
   ) {
     unit = UnitType.SAMLauncher;
+  } else if (
+    p.units(UnitType.Airfield).length === 0 &&
+    canAfford(game, p, UnitType.Airfield) &&
+    rand.chance(2)
+  ) {
+    unit = UnitType.Airfield;
+  } else if (
+    p.units(UnitType.Railgun).length === 0 &&
+    canAfford(game, p, UnitType.Railgun) &&
+    rand.chance(2)
+  ) {
+    unit = UnitType.Railgun;
   } else {
     const affordable = STRUCTURES.filter((t) => canAfford(game, p, t));
     const picked = pick(rand, affordable);
