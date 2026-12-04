@@ -265,10 +265,16 @@ export class Config {
         info = { constructionDuration: this.instantBuild() ? 0 : 5 * 10 };
         break;
       case UnitType.Airfield:
-        info = { constructionDuration: this.instantBuild() ? 0 : 8 * 10 };
+        info = {
+          constructionDuration: this.instantBuild() ? 0 : 8 * 10,
+          upgradable: true,
+        };
         break;
       case UnitType.Railgun:
-        info = { constructionDuration: this.instantBuild() ? 0 : 10 * 10 };
+        info = {
+          constructionDuration: this.instantBuild() ? 0 : 10 * 10,
+          upgradable: true,
+        };
         break;
       case UnitType.SAMLauncher:
         info = {

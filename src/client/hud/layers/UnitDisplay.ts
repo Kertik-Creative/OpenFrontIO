@@ -37,6 +37,8 @@ interface BuildNeeds {
   gold: Gold;
   hasSilo: boolean;
   hasPort: boolean;
+  hasAirfield: boolean;
+  hasRailgun: boolean;
 }
 
 // Look. Sizes, colours, radii and spacing of each part live here, so a
@@ -110,6 +112,8 @@ export class UnitDisplay extends LitElement implements Controller {
   private _port = 0;
   private _defensePost = 0;
   private _samLauncher = 0;
+  private _airfield = 0;
+  private _railgun = 0;
   private allDisabled = false;
   private enabledUnitCount = 0;
   private tutorialMode = false;
@@ -602,6 +606,8 @@ export class UnitDisplay extends LitElement implements Controller {
       gold: player?.gold() ?? 0n,
       hasSilo: (player?.units(UnitType.MissileSilo).length ?? 0) > 0,
       hasPort: (player?.units(UnitType.Port).length ?? 0) > 0,
+      hasAirfield: (player?.units(UnitType.Airfield).length ?? 0) > 0,
+      hasRailgun: (player?.units(UnitType.Railgun).length ?? 0) > 0,
     };
   }
 
@@ -617,6 +623,12 @@ export class UnitDisplay extends LitElement implements Controller {
       case UnitType.Warship:
         if (!needs.hasPort) return "locked";
         break;
+      case UnitType.Bomber:
+        if (!needs.hasAirfield) return "locked";
+        break;
+      case UnitType.RailgunShot:
+        if (!needs.hasRailgun) return "locked";
+        break;
     }
     return this.cost(item) <= needs.gold ? "ready" : "poor";
   }
@@ -631,10 +643,16 @@ export class UnitDisplay extends LitElement implements Controller {
     state: Exclude<BuildState, "ready">,
   ): string {
     if (state === "poor") return translateText("build_menu.not_enough_money");
+    const required =
+      item === UnitType.Warship
+        ? "unit_type.port"
+        : item === UnitType.Bomber
+          ? "unit_type.airfield"
+          : item === UnitType.RailgunShot
+            ? "unit_type.railgun"
+            : "unit_type.missile_silo";
     return translateText("build_menu.requires", {
-      unit: translateText(
-        item === UnitType.Warship ? "unit_type.port" : "unit_type.missile_silo",
-      ),
+      unit: translateText(required),
     });
   }
 
@@ -659,6 +677,8 @@ export class UnitDisplay extends LitElement implements Controller {
     this._port = player.totalUnitLevels(UnitType.Port);
     this._defensePost = player.totalUnitLevels(UnitType.DefensePost);
     this._samLauncher = player.totalUnitLevels(UnitType.SAMLauncher);
+    this._airfield = player.totalUnitLevels(UnitType.Airfield);
+    this._railgun = player.totalUnitLevels(UnitType.Railgun);
     this._factories = player.totalUnitLevels(UnitType.Factory);
     this._warships = player.totalUnitLevels(UnitType.Warship);
     this.requestUpdate();
@@ -783,6 +803,38 @@ export class UnitDisplay extends LitElement implements Controller {
               UnitType.MIRV,
               "mirv",
               this.getHotkey("buildMIRV", "Digit0"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "airfield",
+              this._airfield,
+              UnitType.Airfield,
+              "airfield",
+              "",
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "bomber",
+              null,
+              UnitType.Bomber,
+              "bomber",
+              "",
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "railgun",
+              this._railgun,
+              UnitType.Railgun,
+              "railgun",
+              "",
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "railgun-shot",
+              null,
+              UnitType.RailgunShot,
+              "railgun_shot",
+              "",
               needs,
             )}
           </div>

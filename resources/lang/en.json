@@ -218,7 +218,9 @@
   },
   "build_menu": {
     "desc": {
+      "airfield": "Launches bombing runs",
       "atom_bomb": "Small explosion",
+      "bomber": "Bombing run along a line, no fallout; SAMs can shoot it down",
       "city": "Increases max population",
       "defense_post": "Increases defenses of nearby borders",
       "factory": "Creates railroads and spawns trains",
@@ -226,6 +228,8 @@
       "mirv": "Huge explosion, only targets selected player",
       "missile_silo": "Used to launch nukes",
       "port": "Sends trade ships to generate gold",
+      "railgun": "Fires instant long-range shots",
+      "railgun_shot": "Instantly destroys structures and ships in a small radius",
       "sam_launcher": "Defends against incoming nukes",
       "warship": "Captures trade ships, destroys ships and boats"
     },

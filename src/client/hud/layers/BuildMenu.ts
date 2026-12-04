@@ -26,6 +26,10 @@ import {
 } from "../../Transport";
 import { UIState } from "../../UIState";
 import { GameView } from "../../view";
+const airfieldIcon = assetUrl("images/AirfieldIconWhite.svg");
+const bomberIcon = assetUrl("images/BomberIconWhite.svg");
+const railgunIcon = assetUrl("images/RailgunIconWhite.svg");
+const railgunShotIcon = assetUrl("images/RailgunShotIconWhite.svg");
 const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
 const cityIcon = assetUrl("images/CityIconWhite.svg");
 const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
@@ -117,6 +121,36 @@ const buildTable: BuildItemDisplay[][] = [
       description: "build_menu.desc.factory",
       key: "unit_type.factory",
       countable: true,
+    },
+  ],
+  [
+    {
+      unitType: UnitType.Airfield,
+      icon: airfieldIcon,
+      description: "build_menu.desc.airfield",
+      key: "unit_type.airfield",
+      countable: true,
+    },
+    {
+      unitType: UnitType.Bomber,
+      icon: bomberIcon,
+      description: "build_menu.desc.bomber",
+      key: "unit_type.bomber",
+      countable: false,
+    },
+    {
+      unitType: UnitType.Railgun,
+      icon: railgunIcon,
+      description: "build_menu.desc.railgun",
+      key: "unit_type.railgun",
+      countable: true,
+    },
+    {
+      unitType: UnitType.RailgunShot,
+      icon: railgunShotIcon,
+      description: "build_menu.desc.railgun_shot",
+      key: "unit_type.railgun_shot",
+      countable: false,
     },
   ],
 ];
