@@ -496,6 +496,21 @@ function playIntent(game: Game, p: Player, rand: PseudoRandom): Intent | null {
     if (bombIntent !== null) return bombIntent;
   }
 
+  const readyRailgun = own([UnitType.Railgun]).some(
+    (r) => r.isActive() && !r.isInCooldown() && !r.isUnderConstruction(),
+  );
+  if (
+    readyRailgun &&
+    other !== null &&
+    canAfford(game, p, UnitType.RailgunShot) &&
+    rand.chance(2)
+  ) {
+    const tile = randomOwnedTile(rand, other);
+    if (tile !== null && p.canBuild(UnitType.RailgunShot, tile) !== false) {
+      return { type: "build_unit", unit: UnitType.RailgunShot, tile };
+    }
+  }
+
   switch (rand.nextInt(0, 22)) {
     case 0:
     case 1:

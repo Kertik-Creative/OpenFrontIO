@@ -27,6 +27,7 @@ import { MissileSiloExecution } from "./MissileSiloExecution";
 import { NukeExecution } from "./NukeExecution";
 import { PortExecution } from "./PortExecution";
 import { RailgunExecution } from "./RailgunExecution";
+import { RailgunShotExecution } from "./RailgunShotExecution";
 import { SAMLauncherExecution } from "./SAMLauncherExecution";
 import { WarshipExecution } from "./WarshipExecution";
 
@@ -172,6 +173,9 @@ export class ConstructionExecution implements Execution {
       }
       case UnitType.MIRV:
         this.mg.addExecution(new MirvExecution(player, this.tile));
+        break;
+      case UnitType.RailgunShot:
+        this.mg.addExecution(new RailgunShotExecution(player, this.tile));
         break;
       case UnitType.Warship:
         this.mg.addExecution(

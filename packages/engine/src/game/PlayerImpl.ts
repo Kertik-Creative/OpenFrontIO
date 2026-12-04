@@ -1713,9 +1713,44 @@ export class PlayerImpl implements Player {
     return false;
   }
 
-  // Replaced by the Railgun shot work.
-  railgunSpawn(_tile: TileRef): TileRef | false {
-    return false;
+  /** The tile of the nearest ready Railgun within range of `tile`, or false. */
+  railgunSpawn(tile: TileRef): TileRef | false {
+    const mg = this.mg;
+    if (mg.isSpawnImmunityActive()) {
+      return false;
+    }
+    if (mg.isImpassable(tile)) {
+      return false;
+    }
+    const config = mg.config();
+    // Aftergame fun: teammates can be hit once the game is won (not in singleplayer).
+    const gameOver =
+      mg.getWinner() !== null &&
+      config.gameConfig().gameType !== GameType.Singleplayer;
+    if (config.gameConfig().gameMode === GameMode.Team && !gameOver) {
+      const wouldHitTeammate = mg.anyUnitNearby(
+        tile,
+        config.railgunBlastRadius(),
+        Structures.types,
+        (unit) => unit.owner().isPlayer() && this.isOnSameTeam(unit.owner()),
+      );
+      if (wouldHitTeammate) {
+        return false;
+      }
+    }
+    const rangeSquared = config.railgunRange() ** 2;
+    const ready = this.units(UnitType.Railgun).filter(
+      (r) =>
+        r.isActive() &&
+        !r.isInCooldown() &&
+        !r.isUnderConstruction() &&
+        mg.euclideanDistSquared(r.tile(), tile) <= rangeSquared,
+    );
+    ready.sort(
+      (a, b) =>
+        mg.manhattanDist(a.tile(), tile) - mg.manhattanDist(b.tile(), tile),
+    );
+    return ready[0]?.tile() ?? false;
   }
 
   portSpawn(tile: TileRef, validTiles: TileRef[] | null): TileRef | false {
