@@ -511,6 +511,21 @@ function playIntent(game: Game, p: Player, rand: PseudoRandom): Intent | null {
     }
   }
 
+  const readyAirfield = own([UnitType.Airfield]).some(
+    (a) => a.isActive() && !a.isInCooldown() && !a.isUnderConstruction(),
+  );
+  if (
+    readyAirfield &&
+    other !== null &&
+    canAfford(game, p, UnitType.Bomber) &&
+    rand.chance(2)
+  ) {
+    const tile = randomOwnedTile(rand, other);
+    if (tile !== null && p.canBuild(UnitType.Bomber, tile) !== false) {
+      return { type: "build_unit", unit: UnitType.Bomber, tile };
+    }
+  }
+
   switch (rand.nextInt(0, 22)) {
     case 0:
     case 1:

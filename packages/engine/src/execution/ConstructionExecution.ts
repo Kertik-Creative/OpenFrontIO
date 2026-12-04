@@ -19,6 +19,7 @@ import type {
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
 import { AirfieldExecution } from "./AirfieldExecution";
+import { BomberExecution } from "./BomberExecution";
 import { CityExecution } from "./CityExecution";
 import { DefensePostExecution } from "./DefensePostExecution";
 import { FactoryExecution } from "./FactoryExecution";
@@ -176,6 +177,9 @@ export class ConstructionExecution implements Execution {
         break;
       case UnitType.RailgunShot:
         this.mg.addExecution(new RailgunShotExecution(player, this.tile));
+        break;
+      case UnitType.Bomber:
+        this.mg.addExecution(new BomberExecution(player, this.tile));
         break;
       case UnitType.Warship:
         this.mg.addExecution(

@@ -66,6 +66,7 @@ import type {
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
 import { AttackImpl } from "./AttackImpl";
+import { bomberPlan } from "./BomberPlan";
 import {
   Alliance,
   AllianceRequest,
@@ -1708,9 +1709,57 @@ export class PlayerImpl implements Player {
     return readySilos[0]?.tile() ?? false;
   }
 
-  // Replaced by the Bomber work (Airfield sorties).
-  bomberSpawn(_tile: TileRef): TileRef | false {
-    return false;
+  /** Aftergame fun: teammates can be hit once the game is won (not in singleplayer). */
+  private aftergameFun(): boolean {
+    return (
+      this.mg.getWinner() !== null &&
+      this.mg.config().gameConfig().gameType !== GameType.Singleplayer
+    );
+  }
+
+  /**
+   * The tile of the nearest ready Airfield (any distance) for a sortie at `tile`,
+   * or false. In team games a strip whose bombs would reach a teammate's
+   * structure is refused.
+   */
+  bomberSpawn(tile: TileRef): TileRef | false {
+    const mg = this.mg;
+    if (mg.isSpawnImmunityActive()) {
+      return false;
+    }
+    if (mg.isImpassable(tile)) {
+      return false;
+    }
+    const ready = this.units(UnitType.Airfield).filter(
+      (a) => a.isActive() && !a.isInCooldown() && !a.isUnderConstruction(),
+    );
+    ready.sort(
+      (a, b) =>
+        mg.manhattanDist(a.tile(), tile) - mg.manhattanDist(b.tile(), tile),
+    );
+    const airfield = ready[0];
+    if (airfield === undefined) {
+      return false;
+    }
+    const config = mg.config();
+    if (
+      config.gameConfig().gameMode === GameMode.Team &&
+      !this.aftergameFun()
+    ) {
+      const plan = bomberPlan(mg, airfield.tile(), tile);
+      for (const d of plan.drops) {
+        const hitsTeammate = mg.anyUnitNearby(
+          plan.full[d],
+          config.bomberBlastRadius(),
+          Structures.types,
+          (unit) => unit.owner().isPlayer() && this.isOnSameTeam(unit.owner()),
+        );
+        if (hitsTeammate) {
+          return false;
+        }
+      }
+    }
+    return airfield.tile();
   }
 
   /** The tile of the nearest ready Railgun within range of `tile`, or false. */
@@ -1723,11 +1772,10 @@ export class PlayerImpl implements Player {
       return false;
     }
     const config = mg.config();
-    // Aftergame fun: teammates can be hit once the game is won (not in singleplayer).
-    const gameOver =
-      mg.getWinner() !== null &&
-      config.gameConfig().gameType !== GameType.Singleplayer;
-    if (config.gameConfig().gameMode === GameMode.Team && !gameOver) {
+    if (
+      config.gameConfig().gameMode === GameMode.Team &&
+      !this.aftergameFun()
+    ) {
       const wouldHitTeammate = mg.anyUnitNearby(
         tile,
         config.railgunBlastRadius(),
