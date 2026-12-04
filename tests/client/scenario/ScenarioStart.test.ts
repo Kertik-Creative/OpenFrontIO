@@ -10,6 +10,7 @@
 import {
   CustomGameMap,
   GameMapSize,
+  GameType,
   PlayerType,
 } from "@openfront/engine-api/game/GameTypes";
 import {
@@ -23,6 +24,11 @@ import {
   createGameRunnerFromSnapshot,
   GameRunner,
 } from "@openfront/engine/GameRunner";
+import { readSnapshotHeader } from "@openfront/engine/snapshot/GameSnapshot";
+import {
+  decodeSnapshotValue,
+  encodeSnapshotValue,
+} from "@openfront/engine/snapshot/SnapshotCodec";
 import { loadMapFiles } from "@openfront/shared/GameMapLoader";
 import { WireGameStartInfoSchema } from "@openfront/shared/WireSchemas";
 import { expect, test, vi } from "vitest";
@@ -32,7 +38,9 @@ import {
   editorStartInfo,
 } from "../../../src/client/scenario/EditorEngine";
 import {
+  encodeScenarioBundle,
   loadScenarioBundle,
+  type ScenarioBundleHeader,
   ScenarioBundleError,
   useScenarioMap,
 } from "../../../src/client/scenario/ScenarioBundle";
@@ -84,11 +92,11 @@ function rect(x: number, y: number, w: number, h: number): number[] {
   return tiles;
 }
 
-function nation(id: string, playable: boolean) {
+function nation(id: string, playable: boolean, flag: string | null = null) {
   return {
     id,
     name: id.slice(0, 4),
-    flag: null,
+    flag,
     troops: 5000,
     gold: 0,
     playable,
@@ -117,7 +125,10 @@ function scenarioBundle(): Promise<Uint8Array> {
       tiles: continent,
       terrain: continent.map(() => land(5)),
     });
-    editor.apply({ type: "add_nation", nation: nation("WESTNAT1", true) });
+    editor.apply({
+      type: "add_nation",
+      nation: nation("WESTNAT1", true, "fr"),
+    });
     editor.apply({ type: "add_nation", nation: nation("EASTNAT1", true) });
     editor.apply({ type: "add_nation", nation: nation("MIDNAT01", false) });
     editor.apply({
@@ -171,8 +182,9 @@ function startInfo(
     gameID: "GAME0001",
     players: players.map((clientID) => ({
       clientID,
-      username: clientID,
-      clanTag: null,
+      username: clientID.toLowerCase(),
+      clanTag: clientID.slice(0, 3),
+      isLobbyCreator: clientID === ALICE,
     })),
     scenario: { ...SCENARIO, hash: "0".repeat(64), assignments },
   };
@@ -212,15 +224,19 @@ test("each assigned nation goes to its player, and every run reaches the same st
   for (let run = 0; run < 2; run++) {
     const runner = await start(gzipped, gameStart);
     const game = runner.game;
-    for (const [clientID, nationID, name] of [
-      [ALICE, "WESTNAT1", "WEST"],
-      [BOB, "EASTNAT1", "EAST"],
-    ]) {
+    for (const [clientID, nationID, flag] of [
+      [ALICE, "WESTNAT1", "fr"],
+      [BOB, "EASTNAT1", null],
+    ] as const) {
       const player = game.playerByClientID(clientID)!;
       expect(player.id()).toBe(nationID);
       expect(player.type()).toBe(PlayerType.Human);
-      // The nation keeps its name and land.
-      expect(player.name()).toBe(name);
+      // Others see the player's name and clan tag; the nation keeps its
+      // flag and land.
+      expect(player.name()).toBe(clientID.toLowerCase());
+      expect(player.clanTag()).toBe(clientID.slice(0, 3));
+      expect(player.isLobbyCreator()).toBe(clientID === ALICE);
+      expect(player.info().nationFlag).toBe(flag);
       expect(player.numTilesOwned()).toBe(400);
     }
     // The AI runs only the nation nobody took.
@@ -234,6 +250,41 @@ test("each assigned nation goes to its player, and every run reaches the same st
     runs.push(runner.snapshot(COMMIT));
   }
   expect(runs[1]).toEqual(runs[0]);
+}, 30_000);
+
+test("a lobby's start runs as its own game type, not the bundle's singleplayer", async () => {
+  const gzipped = await scenarioBundle();
+  const assignments = [
+    { clientID: BOB, nationID: "EASTNAT1" },
+    { clientID: ALICE, nationID: "WESTNAT1" },
+  ];
+  const pausedBy = async (gameStart: GameStartInfo, clientID: string) => {
+    const runner = await start(gzipped, gameStart);
+    runner.addTurn({
+      turnNumber: 0,
+      intents: [{ type: "toggle_pause", paused: true, clientID }],
+    });
+    runner.executeNextTick();
+    return runner.game.isPaused();
+  };
+
+  const singleplayer = startInfo(assignments);
+  const lobby: GameStartInfo = {
+    ...singleplayer,
+    config: { ...singleplayer.config, gameType: GameType.Private },
+  };
+  const runner = await start(gzipped, lobby);
+  expect(runner.game.config().gameConfig().gameType).toBe(GameType.Private);
+  for (const [clientID, nationID] of [
+    [ALICE, "WESTNAT1"],
+    [BOB, "EASTNAT1"],
+  ]) {
+    expect(runner.game.playerByClientID(clientID)!.id()).toBe(nationID);
+  }
+  // Anyone may pause a singleplayer game; in a private game only the host.
+  expect(await pausedBy(singleplayer, BOB)).toBe(true);
+  expect(await pausedBy(lobby, BOB)).toBe(false);
+  expect(await pausedBy(lobby, ALICE)).toBe(true);
 }, 30_000);
 
 test("without a scenario block the snapshot restores with every nation AI-run", async () => {
@@ -349,8 +400,121 @@ test("the start path makes a singleplayer join on the chosen nation", async () =
     throwOnError,
   );
   expect(runner.game.playerByClientID(clientID)?.id()).toBe("EASTNAT1");
+  expect(runner.game.player("EASTNAT1").name()).toBe("Tester");
   play(runner, 10);
   expect(runner.game.player("EASTNAT1").isAlive()).toBe(true);
+}, 30_000);
+
+test("an exported snapshot's players are its header's nations", async () => {
+  const { header, snapshot } = await loadScenarioBundle(await scenarioBundle());
+  const read = readSnapshotHeader(snapshot);
+  const nations = header.nations.map(({ id, name }) => ({
+    id,
+    name,
+    clanTag: null,
+    type: PlayerType.Nation,
+  }));
+  expect(read.players).toEqual(nations);
+  expect(read.nations).toEqual(nations);
+  expect(read.humanIDs).toEqual([]);
+  // finalize gives every nation its NationExecution.
+  expect(read.executionPlayerIDs).toEqual(header.nations.map((n) => n.id));
+}, 30_000);
+
+test("the start path refuses a snapshot that can bring in a name the header lacks", async () => {
+  const loaded = await loadScenarioBundle(await scenarioBundle());
+  const { header } = loaded;
+  type Info = Record<string, unknown>;
+  type Root = {
+    game: { d: { nations: { spawnCell: unknown; playerInfo: Info }[] } };
+    execs: { t: string; d: Record<string, unknown> }[];
+  };
+  const tampered = async (edit: (root: Root) => void) => {
+    const root = decodeSnapshotValue(loaded.snapshot) as Root;
+    edit(root);
+    return encodeScenarioBundle({
+      ...loaded,
+      snapshot: encodeSnapshotValue(root),
+      header: {
+        scenario: header.scenario,
+        engineCommit: header.engineCommit,
+        nations: header.nations,
+      },
+    });
+  };
+  const unscreened = (root: Root) => ({
+    spawnCell: null,
+    playerInfo: {
+      ...root.game.d.nations[0].playerInfo,
+      id: "EVILNAT1",
+      name: "Unscreened",
+    },
+  });
+  const extraNation = await tampered((root) => {
+    root.game.d.nations.push(unscreened(root));
+  });
+  // A NationExecution that names its nation inline adds it on its first
+  // tick: the snapshot's players and nations still match the header.
+  const inlineNation = await tampered((root) => {
+    const rec = root.execs.find((e) => e.t === "Nation")!;
+    rec.d.nationIndex = null;
+    rec.d.nation = unscreened(root);
+  });
+  for (const [gzipped, why] of [
+    [extraNation, "nations aren't the header's"],
+    [inlineNation, "executions add a player"],
+  ] as const) {
+    const refused = await scenarioGameStart(gzipped, "EASTNAT1", {
+      username: "Tester",
+      clanTag: null,
+    }).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(ScenarioBundleError);
+    expect((refused as ScenarioBundleError).problem).toBe("malformed");
+    expect((refused as Error).message).toContain(why);
+  }
+
+  // Without the check, the inline nation would join the game.
+  const runner = await start(inlineNation, startInfo([], []));
+  expect(runner.game.hasPlayer("EVILNAT1")).toBe(false);
+  play(runner, 1);
+  expect(runner.game.player("EVILNAT1").name()).toBe("Unscreened");
+}, 30_000);
+
+test("the start path refuses a bundle whose header names other nations", async () => {
+  const loaded = await loadScenarioBundle(await scenarioBundle());
+  const { nations } = loaded.header;
+  const withNations = async (n: ScenarioBundleHeader["nations"]) =>
+    encodeScenarioBundle({
+      ...loaded,
+      header: {
+        scenario: loaded.header.scenario,
+        engineCommit: loaded.header.engineCommit,
+        nations: n,
+      },
+    });
+  const cases = [
+    nations.map((n, i) => (i === 0 ? { ...n, name: "Screened" } : n)),
+    nations.slice(1),
+    [...nations, { ...nations[0], id: "EXTRANAT" }],
+    [...nations].reverse(),
+  ];
+  for (const altered of cases) {
+    const refused = await scenarioGameStart(
+      await withNations(altered),
+      "EASTNAT1",
+      { username: "Tester", clanTag: null },
+    ).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(ScenarioBundleError);
+    expect((refused as ScenarioBundleError).problem).toBe("malformed");
+    expect((refused as Error).message).toContain("aren't the header's nations");
+  }
+  // The same bundle re-encoded with its own nations still starts.
+  await expect(
+    scenarioGameStart(await withNations(nations), "EASTNAT1", {
+      username: "Tester",
+      clanTag: null,
+    }),
+  ).resolves.toBeDefined();
 }, 30_000);
 
 test("the start path refuses a bundle that isn't the version asked for", async () => {

@@ -426,6 +426,7 @@ describe("mobile UnitDisplay layout", () => {
         UnitType.City,
       ]);
 
+      // A real mouse leaving the button is a desktop hover ending: it clears.
       button.dispatchEvent(
         new PointerEvent("pointerleave", {
           bubbles: true,
@@ -433,9 +434,38 @@ describe("mobile UnitDisplay layout", () => {
           pointerType: "mouse",
         }),
       );
+      expect(highlights[highlights.length - 1]?.structureTypes).toBeNull();
+    } finally {
+      display.remove();
+    }
+  });
+
+  test("mouse leave clears the hover highlight while a unit is selected", async () => {
+    const { display, eventBus } = makeDisplay(UnitType.City);
+    try {
+      const highlights: ToggleStructureEvent[] = [];
+      eventBus.on(ToggleStructureEvent, (event) => highlights.push(event));
+      await display.updateComplete;
+      const button = display.querySelector(
+        ".unit-display-grid [role=button]",
+      ) as HTMLElement;
+
+      button.dispatchEvent(
+        new PointerEvent("pointerenter", {
+          pointerId: 1,
+          pointerType: "mouse",
+        }),
+      );
       expect(highlights[highlights.length - 1]?.structureTypes).toEqual([
         UnitType.City,
       ]);
+      button.dispatchEvent(
+        new PointerEvent("pointerleave", {
+          pointerId: 1,
+          pointerType: "mouse",
+        }),
+      );
+      expect(highlights[highlights.length - 1]?.structureTypes).toBeNull();
     } finally {
       display.remove();
     }
@@ -966,7 +996,9 @@ describe("mobile UnitDisplay layout", () => {
 
       expect(parseFloat(tooltip.style.left)).toBe(108);
       expect(
-        tooltip.classList.contains("max-w-[min(100%_-_1rem,100vw_-_1rem)]"),
+        tooltip.classList.contains(
+          "max-w-[min(100%_-_1rem,100vw/var(--hud-zoom,1)_-_1rem)]",
+        ),
       ).toBe(true);
     } finally {
       display.remove();
