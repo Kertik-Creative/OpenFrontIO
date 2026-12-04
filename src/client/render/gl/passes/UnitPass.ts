@@ -48,6 +48,7 @@ import {
   UT_TRAIN,
   UT_TRANSPORT,
   UT_WARSHIP,
+  SPRITE_ALIAS,
 } from "../../types";
 import { DynamicInstanceBuffer } from "../DynamicBuffer";
 import type { RenderSettings } from "../RenderSettings";
@@ -280,7 +281,8 @@ export class UnitPass {
     // Build unitType string → atlas column mapping
     for (let i = 0; i < header.unitTypes.length; i++) {
       const col = UNIT_ORDER.indexOf(
-        header.unitTypes[i] as (typeof UNIT_ORDER)[number],
+        (SPRITE_ALIAS[header.unitTypes[i]] ??
+          header.unitTypes[i]) as (typeof UNIT_ORDER)[number],
       );
       if (col >= 0) {
         this.typeToAtlasCol.set(header.unitTypes[i], col);

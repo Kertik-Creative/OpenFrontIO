@@ -24,20 +24,20 @@
   `Claude-Session: https://claude.ai/code/session_01QcAWmhh9e9mREPTo8wwtKn`
 - Tuning values (add as `Config` methods in `packages/engine-lib/src/configuration/Config.ts`, 10 ticks = 1 second):
 
-| Method | Value |
-|---|---|
-| `railgunRange()` | 200 (tiles, euclidean) |
-| `railgunChargeTicks()` | 30 |
-| `railgunCooldownTicks()` | 600 |
-| `railgunBlastRadius()` | 8 |
-| `airfieldCooldownTicks()` | 300 |
-| `bomberSpeed()` | 8 (tiles/tick) |
-| `bomberBombCount()` | 6 |
-| `bomberBombSpacing()` | 6 (tiles) |
-| `bomberBlastRadius()` | 5 |
+| Method                     | Value                                           |
+| -------------------------- | ----------------------------------------------- |
+| `railgunRange()`           | 200 (tiles, euclidean)                          |
+| `railgunChargeTicks()`     | 30                                              |
+| `railgunCooldownTicks()`   | 600                                             |
+| `railgunBlastRadius()`     | 8                                               |
+| `airfieldCooldownTicks()`  | 300                                             |
+| `bomberSpeed()`            | 8 (tiles/tick)                                  |
+| `bomberBombCount()`        | 6                                               |
+| `bomberBombSpacing()`      | 6 (tiles)                                       |
+| `bomberBlastRadius()`      | 5                                               |
 | `bomberTroopLossPercent()` | 4 (of the impact-tile owner's troops, per bomb) |
 
-  Costs in `EngineConfig.unitInfo`/cost switch (`costWrapper`): Airfield 500_000, Railgun 1_000_000, Bomber 250_000, RailgunShot 50_000. Construction: Airfield `8 * 10` ticks, Railgun `10 * 10` ticks, neither upgradable.
+Costs in `EngineConfig.unitInfo`/cost switch (`costWrapper`): Airfield 500_000, Railgun 1_000_000, Bomber 250_000, RailgunShot 50_000. Construction: Airfield `8 * 10` ticks, Railgun `10 * 10` ticks, neither upgradable.
 
 ## Review Focus
 
@@ -52,6 +52,7 @@
 ### Task 1: Register the four unit types and make both structures buildable
 
 **Files:**
+
 - Modify: `packages/engine-api/src/game/GameTypes.ts` (enum ~line 203, `Structures` ~245, `BuildableAttacks` ~236)
 - Modify: `packages/engine-lib/src/game/PackedUnitUpdates.ts` (`PACKED_UNIT_TYPES`)
 - Modify: `packages/engine-lib/src/configuration/Config.ts` (`unitInfo` ~line 226, tuning methods)
@@ -62,6 +63,7 @@
 - Test: `tests/AirfieldRailgunBuild.test.ts`
 
 **Interfaces:**
+
 - Produces: `UnitType.Airfield = "Airfield"`, `UnitType.Railgun = "Railgun"`, `UnitType.Bomber = "Bomber"`, `UnitType.RailgunShot = "Railgun Shot"`; `Structures` includes the first two, `BuildableAttacks` the last two; all ten tuning methods from Global Constraints on `Config`; `AirfieldExecution(structure: Unit)` and `RailgunExecution(structure: Unit)` that reload `structure.missileTimerQueue()` after `airfieldCooldownTicks()` / `railgunCooldownTicks()` (same shape as `MissileSiloExecution`); `Unit.launch()` / `isInCooldown()` work for both structures.
 
 - [ ] **Step 1: Write failing tests** in `tests/AirfieldRailgunBuild.test.ts`, modelled on `tests/MissileSilo.test.ts` (`setup("plains", { infiniteGold: true, instantBuild: true })`, `constructionExecution` from `tests/util/utils`):
@@ -87,11 +89,13 @@
 ### Task 2: Railgun shots
 
 **Files:**
+
 - Create: `packages/engine/src/execution/RailgunShotExecution.ts`
 - Modify: `packages/engine/src/game/PlayerImpl.ts` (`railgunSpawn`), `packages/engine/src/execution/ConstructionExecution.ts` (`completeConstruction` case `RailgunShot`), `packages/engine/src/snapshot/ExecutionRegistry.ts`
 - Test: `tests/RailgunShot.test.ts`
 
 **Interfaces:**
+
 - Consumes: Task 1 types, config methods, `RailgunExecution`.
 - Produces: `PlayerImpl.railgunSpawn(tile: TileRef): TileRef | false` returns the tile of the nearest Railgun that is active, not under construction, not in cooldown and within `railgunRange()` of `tile`, else `false`; also `false` during spawn immunity and for impassable tiles. `RailgunShotExecution(player: Player, dst: TileRef)`.
 
@@ -119,12 +123,14 @@
 ### Task 3: Bombers and SAM interception
 
 **Files:**
+
 - Create: `packages/engine/src/execution/BomberExecution.ts`, `packages/engine/src/execution/StraightLine.ts`
 - Modify: `packages/engine/src/game/PlayerImpl.ts` (`bomberSpawn`), `packages/engine/src/execution/ConstructionExecution.ts`, `packages/engine/src/snapshot/ExecutionRegistry.ts`
 - Modify: `packages/engine/src/execution/SAMLauncherExecution.ts` (nuke type list in `getValidTargets` ~line 262; the "no nuke in flight" early-out ~line 440), `packages/engine/src/execution/SAMMissileExecution.ts` (`nukesWhitelist` ~line 63, `INTERCEPTED_UNIT_TRANSLATION_KEYS` ~26; stats call ~106 must not record a non-nuke type)
 - Test: `tests/Bomber.test.ts`, `tests/StraightLine.test.ts`
 
 **Interfaces:**
+
 - Consumes: Task 1 types and config.
 - Produces: `straightLine(mg: Game, from: TileRef, to: TileRef, extraBeyond: number): TileRef[]` in `StraightLine.ts`: integer Bresenham tiles from `from` through `to` and continuing `extraBeyond` tiles further along the same heading, clipped to map bounds, deterministic, excluding `from`. `PlayerImpl.bomberSpawn(tile: TileRef): TileRef | false`: nearest ready Airfield, no range limit, same refusal rules as `railgunSpawn` using `bomberBlastRadius()` and the full strip. `BomberExecution(player: Player, dst: TileRef)`.
 
@@ -155,12 +161,14 @@
 ### Task 4: Client — build menu, strings, icons, rendering
 
 **Files:**
+
 - Modify: `src/client/hud/layers/BuildMenu.ts` (`buildTable` ~line 46), `resources/lang/en.json`
 - Create: `resources/images/AirfieldIconWhite.svg`, `RailgunIconWhite.svg`, `BomberIconWhite.svg`, `RailgunShotIconWhite.svg` (simple monochrome icons in the style of `MissileSiloIconWhite.svg`)
 - Modify: `src/client/render/types/UnitType.ts` and the passes that key sprites by unit type (`StructurePass.ts`, `StructureLevelPass.ts`, `BarPass.ts`, `PointLightPass.ts`), `src/client/controllers/BuildPreviewController.ts`, `StructureHighlightController.ts`, `src/client/view/UnitView.ts`, the disabled-units picker used by `disabledUnitsBox` in `src/client/components/GameConfigSettings.ts`
 - Test: `tests/client/AirRailBuildMenu.test.ts`
 
 **Interfaces:**
+
 - Consumes: Tasks 1-3 unit types.
 - Produces: build-menu entries for all four types; the renderer draws Airfield and Railgun (reuse the Missile Silo sprite and light them with a distinct tint) and Bomber (reuse the atom-bomb sprite, smaller) and RailgunShot (a line/tracer from the railgun to its target, or reuse a shell sprite); the lobby disabled-units picker lists all four.
 
@@ -179,10 +187,12 @@
 ### Task 5: Self-host run, smoke test and tournament notes
 
 **Files:**
+
 - Create: `docs/SELFHOST.md`
 - Test: none new (manual verification below); `npm test` for the whole suite
 
 **Interfaces:**
+
 - Consumes: everything above.
 - Produces: a documented, working way to run the server for a tournament, and a screenshot proving the new build entries appear.
 

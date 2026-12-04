@@ -21,6 +21,7 @@ import {
   UT_MISSILE_SILO,
   UT_PORT,
   UT_SAM_LAUNCHER,
+  SPRITE_ALIAS,
 } from "../../types";
 import { DynamicInstanceBuffer } from "../DynamicBuffer";
 import type { RenderSettings } from "../RenderSettings";
@@ -165,7 +166,8 @@ export class StructureLevelPass {
     // Build unitType string → atlas column mapping
     for (let i = 0; i < header.unitTypes.length; i++) {
       const col = STRUCTURE_ORDER.indexOf(
-        header.unitTypes[i] as (typeof STRUCTURE_ORDER)[number],
+        (SPRITE_ALIAS[header.unitTypes[i]] ??
+          header.unitTypes[i]) as (typeof STRUCTURE_ORDER)[number],
       );
       if (col >= 0) this.typeToAtlasCol.set(header.unitTypes[i], col);
     }
